@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>安检系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+
+        .top-bar {
+            background: linear-gradient(135deg, #0f4c75 0%, #3282b8 100%);
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 18px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .top-bar .info {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .top-bar .user-info {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .logout-btn {
+            background-color: #FF4136;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background-color: #E74C3C;
+            transform: translateY(-1px);
+        }
+
+        .org-switch-btn {
+            background-color: #2ECC40;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .org-switch-btn:hover {
+            background-color: #27AE60;
+            transform: translateY(-1px);
+        }
+
+        .main-container {
+            display: flex;
+            height: calc(100vh - 100px);
+            gap: 20px;
+            padding: 20px;
+            min-height: 600px;
+        }
+
+        .left-panel {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0;
+        }
+
+        .right-panel {
+            flex: 1;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 25px;
+            border-radius: 15px;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+            min-width: 300px;
+        }
+
+        .org-section {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .org-section:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+        }
+
+        .org-section h3 {
+            margin-bottom: 20px;
+            font-size: 22px;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .org-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .org-input-group input {
+            flex: 1;
+            padding: 8px;
+            font-size: 16px;
+            border: none;
+            border-radius: 3px;
+        }
+
+        .org-input-group button {
+            padding: 8px 15px;
+            background-color: #165DFF;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .org-input-group button:hover {
+            background-color: #0E3A87;
+        }
+
+        .login-section {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .login-section:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+        }
+
+        .login-section h3 {
+            margin-bottom: 25px;
+            font-size: 24px;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 16px;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 12px;
+            background-color: rgba(255,255,255,0.9);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .form-group input:focus {
+            outline: none;
+            background-color: #fff;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #165DFF 0%, #0E3A87 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(22, 93, 255, 0.3);
+        }
+
+        .login-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(22, 93, 255, 0.4);
+        }
+
+        .login-button:active {
+            transform: translateY(0);
+        }
+
+        .login-button:disabled {
+            background: linear-gradient(135deg, #666 0%, #555 100%);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .work-interface {
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .work-interface.active {
+            display: flex;
+        }
+
+        .upload-section {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .upload-section:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+        }
+
+        .upload-section h3 {
+            margin-bottom: 25px;
+            font-size: 24px;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .upload-area {
+            border: 3px dashed rgba(255,255,255,0.3);
+            border-radius: 10px;
+            padding: 50px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: rgba(255,255,255,0.05);
+            color: #fff;
+        }
+
+        .upload-area:hover {
+            border-color: #165DFF;
+            background-color: rgba(22, 93, 255, 0.1);
+            transform: scale(1.02);
+        }
+
+        .upload-area.dragover {
+            border-color: #165DFF;
+            background-color: rgba(22, 93, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        .upload-area input[type="file"] {
+            display: none;
+        }
+
+        .disposal-section {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .disposal-section:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+        }
+
+        .disposal-section h3 {
+            margin-bottom: 25px;
+            font-size: 24px;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .disposal-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .disposal-buttons button {
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .disposal-buttons button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .disposal-buttons button:active {
+            transform: translateY(-1px);
+        }
+
+        .disposal-buttons button:nth-child(1) { background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); }
+        .disposal-buttons button:nth-child(2) { background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%); }
+        .disposal-buttons button:nth-child(3) { background: linear-gradient(135deg, #f1c40f 0%, #f39c12 100%); color: #333; }
+        .disposal-buttons button:nth-child(4) { background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%); }
+        .disposal-buttons button:nth-child(5) { background: linear-gradient(135deg, #16a085 0%, #1abc9c 100%); }
+        .disposal-buttons button:nth-child(6) { background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); }
+        .disposal-buttons button:nth-child(7) { background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%); }
+        .disposal-buttons button:nth-child(8) { background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%); }
+
+        .disposal-buttons button:hover {
+            filter: brightness(0.9);
+        }
+
+        .disposal-buttons button:disabled {
+            background-color: #666;
+            cursor: not-allowed;
+        }
+
+        .query-section h3 {
+            margin-bottom: 25px;
+            font-size: 24px;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .date-selectors {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .date-selectors select {
+            flex: 1;
+            padding: 12px 15px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            background-color: rgba(255,255,255,0.9);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .date-selectors select:focus {
+            outline: none;
+            background-color: #fff;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .query-button {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.3);
+            font-weight: 600;
+        }
+
+        .query-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(52, 152, 219, 0.4);
+        }
+
+        .query-button:disabled {
+            background: linear-gradient(135deg, #7f8c8d 0%, #95a5a6 100%);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .results {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            border-radius: 15px;
+            padding: 25px;
+            max-height: 400px;
+            overflow-y: auto;
+            box-shadow: inset 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .result-item {
+            background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%);
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            font-size: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            border-left: 4px solid #3498db;
+            color: #fff;
+        }
+
+        .result-item:hover {
+            transform: translateX(8px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+
+        .delete-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 15px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(255, 107, 107, 0.3);
+        }
+
+        .delete-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .result-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .error-message {
+            color: #FF4136;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .success-message {
+            color: #2ECC40;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .status-pass {
+            color: #2ECC40;
+            font-weight: bold;
+        }
+
+        .status-fail {
+            color: #FF4136;
+            font-weight: bold;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+        }
+
+        .modal-content {
+            background-color: #0353A4;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 5px;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: white;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .main-container {
+                flex-direction: column;
+                height: auto;
+                min-height: calc(100vh - 100px);
+            }
+            
+            .left-panel {
+                flex: none;
+                width: 100%;
+            }
+            
+            .right-panel {
+                flex: none;
+                width: 100%;
+                min-width: auto;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 10px;
+                gap: 15px;
+            }
+            
+            .top-bar {
+                flex-direction: column;
+                gap: 10px;
+                padding: 15px;
+            }
+            
+            .top-bar .info {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+            
+            .user-info {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .org-section, .login-section, .upload-section, .disposal-section {
+                padding: 20px;
+            }
+            
+            .disposal-buttons {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .disposal-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .date-selectors {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="info">
+            <span style="font-weight: bold; font-size: 20px;">🔒 安检系统</span>
+            <span id="current-org" style="background-color: rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 5px;">机构: 未选择</span>
+            <span id="current-user" style="background-color: rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 5px;">用户: 未登录</span>
+        </div>
+        <div class="user-info">
+            <button class="org-switch-btn" onclick="showOrgModal()">🏢 添加机构</button>
+            <button class="org-switch-btn" onclick="switchOrganization()" id="switch-org-btn" style="display: none;">🔄 切换机构</button>
+            <button class="logout-btn" onclick="logout()" id="logout-btn" style="display: none;">🚪 注销登录</button>
+            <button class="logout-btn" onclick="clearAllData()" style="background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);">🗑️ 清除数据</button>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="left-panel">
+            <!-- 初始设置界面 -->
+            <div id="setup-interface">
+                <!-- 机构选择区域 -->
+                <div class="org-section">
+                    <h3>🏢 机构设置</h3>
+                    <div class="org-input-group">
+                        <input type="text" id="org-code" placeholder="请输入机构编码" />
+                        <button onclick="setOrgCode()">确认</button>
+                    </div>
+                    <div id="org-error" class="error-message hidden"></div>
+                </div>
+
+                <!-- 登录区域 -->
+                <div class="login-section">
+                    <h3>👤 值班员登录</h3>
+                    <div class="form-group">
+                        <label for="username">用户名:</label>
+                        <input type="text" id="username" />
+                    </div>
+                    <div class="form-group">
+                        <label for="password">密码:</label>
+                        <input type="password" id="password" />
+                    </div>
+                    <button class="login-button" onclick="dutyLogin()" id="login-btn">登录</button>
+                    <button class="login-button" onclick="showRegisterModal()" id="register-btn" style="background: linear-gradient(135deg, #2ECC40 0%, #27AE60 100%); margin-top: 15px;">用户注册</button>
+                    <div id="login-error" class="error-message hidden"></div>
+                    <div id="login-success" class="success-message hidden"></div>
+                </div>
+            </div>
+
+            <!-- 工作界面 (登录后显示) -->
+            <div class="work-interface" id="work-interface">
+                <!-- 上传区域 -->
+                <div class="upload-section">
+                    <h3>📸 图片上传检测</h3>
+                    <div class="upload-area" id="upload-area">
+                        <p>拖拽文件到此处或点击选择文件</p>
+                        <input type="file" id="file-input" accept="image/*" />
+                    </div>
+                    <div id="upload-error" class="error-message hidden"></div>
+                    <div id="upload-success" class="success-message hidden"></div>
+                </div>
+
+                <!-- 处置按钮区域 -->
+                <div class="disposal-section">
+                    <h3>⚡ 处置方式</h3>
+                    <div class="disposal-buttons">
+                        <button onclick="disposal('TRANSFER_TO_POLICE')">转移公安</button>
+                        <button onclick="disposal('TEMPORARY_STORAGE')">暂存</button>
+                        <button onclick="disposal('EXPRESS_DELIVERY')">快递</button>
+                        <button onclick="disposal('SELF_ABANDON')">自弃</button>
+                        <button onclick="disposal('RELATIVE_BRING_BACK')">亲友带回</button>
+                        <button onclick="disposal('RELEASE')">放行</button>
+                        <button onclick="disposal('CONFIRM_REGISTRATION')">确认登记</button>
+                        <button onclick="disposal('AWAITING_REVIEW')">等级待审核</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="query-section">
+                <h3>检测记录查询</h3>
+                <div class="date-selectors">
+                    <select id="year-select">
+                        <option value="">年</option>
+                    </select>
+                    <select id="month-select">
+                        <option value="">月</option>
+                    </select>
+                    <select id="day-select">
+                        <option value="">日</option>
+                    </select>
+                </div>
+                <div class="date-selectors">
+                    <select id="end-year-select">
+                        <option value="">结束年</option>
+                    </select>
+                    <select id="end-month-select">
+                        <option value="">结束月</option>
+                    </select>
+                    <select id="end-day-select">
+                        <option value="">结束日</option>
+                    </select>
+                </div>
+                <button class="query-button" onclick="queryRecords()" id="query-btn" disabled>查询记录</button>
+                <div id="query-error" class="error-message hidden"></div>
+                <div id="results" class="results"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加机构模态框 -->
+    <div id="org-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加机构</h3>
+                <span class="close" onclick="closeOrgModal()">&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="new-org-code">机构编码:</label>
+                <input type="text" id="new-org-code" />
+            </div>
+            <div class="form-group">
+                <label for="new-org-name">机构名称:</label>
+                <input type="text" id="new-org-name" />
+            </div>
+            <button class="login-button" onclick="addOrganization()">添加机构</button>
+            <div id="org-modal-error" class="error-message hidden"></div>
+            <div id="org-modal-success" class="success-message hidden"></div>
+        </div>
+    </div>
+
+    <!-- 用户注册模态框 -->
+    <div id="register-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>用户注册</h3>
+                <span class="close" onclick="closeRegisterModal()">&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="reg-username">用户名:</label>
+                <input type="text" id="reg-username" />
+            </div>
+            <div class="form-group">
+                <label for="reg-password">密码:</label>
+                <input type="password" id="reg-password" />
+            </div>
+            <button class="login-button" onclick="register()">注册用户</button>
+            <div id="register-error" class="error-message hidden"></div>
+            <div id="register-success" class="success-message hidden"></div>
+        </div>
+    </div>
+
+    <!-- 机构切换模态框 -->
+    <div id="switch-org-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>切换机构</h3>
+                <span class="close" onclick="closeSwitchOrgModal()">&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="switch-org-code">新机构编码:</label>
+                <input type="text" id="switch-org-code" placeholder="请输入新的机构编码" />
+            </div>
+            <button class="login-button" onclick="confirmSwitchOrg()">确认切换</button>
+            <div id="switch-org-error" class="error-message hidden"></div>
+            <div id="switch-org-success" class="success-message hidden"></div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentOrgCode = null;
+        let currentToken = null;
+        let currentUser = null;
+        let lastDetectionId = null;
+        let lastRecordId = null;
+
+        // API 基础URL
+        const API_BASE = 'http://localhost:8080/api';
+        
+        // 物品类别名称映射
+        const CLASS_NAMES = {
+            0: "背景",
+            1: "Baton",      // 警棍
+            2: "Bullet",     // 子弹
+            3: "Gun",        // 枪
+            4: "Knife",      // 刀
+            5: "Hammer",     // 锤子
+            6: "HandCuffs",  // 手铐
+            7: "Lighter",    // 打火机
+            8: "Sprayer",    // 喷雾器
+            9: "Pliers",     // 钳子
+            10: "Powerbank", // 充电宝
+            11: "Scissors",  // 剪刀
+            12: "Wrench"     // 扳手
+        };
+
+        // 初始化
+        function init() {
+            initDateSelectors();
+            setupFileUpload();
+            loadSavedData();
+            checkBackendHealth();
+        }
+
+        // 检查后端健康状态
+        async function checkBackendHealth() {
+            try {
+                const response = await fetch(`${API_BASE}/health`, {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                if (response.ok) {
+                    console.log('后端服务正常运行');
+                } else {
+                    console.warn('后端服务响应异常:', response.status);
+                }
+            } catch (error) {
+                console.error('后端服务连接失败:', error);
+            }
+        }
+
+        // 初始化日期选择器
+        function initDateSelectors() {
+            const currentYear = new Date().getFullYear();
+            const years = [];
+            for (let i = currentYear; i >= currentYear - 10; i--) {
+                years.push(i);
+            }
+
+            // 填充年份选项
+            [document.getElementById('year-select'), document.getElementById('end-year-select')].forEach(select => {
+                years.forEach(year => {
+                    const option = document.createElement('option');
+                    option.value = year;
+                    option.textContent = year;
+                    select.appendChild(option);
+                });
+            });
+
+            // 填充月份选项
+            [document.getElementById('month-select'), document.getElementById('end-month-select')].forEach(select => {
+                for (let i = 1; i <= 12; i++) {
+                    const option = document.createElement('option');
+                    option.value = i.toString().padStart(2, '0');
+                    option.textContent = i;
+                    select.appendChild(option);
+                }
+            });
+
+            // 填充日期选项
+            [document.getElementById('day-select'), document.getElementById('end-day-select')].forEach(select => {
+                for (let i = 1; i <= 31; i++) {
+                    const option = document.createElement('option');
+                    option.value = i.toString().padStart(2, '0');
+                    option.textContent = i;
+                    select.appendChild(option);
+                }
+            });
+        }
+
+        // 设置文件上传
+        function setupFileUpload() {
+            const uploadArea = document.getElementById('upload-area');
+            const fileInput = document.getElementById('file-input');
+
+            uploadArea.addEventListener('click', () => fileInput.click());
+            uploadArea.addEventListener('dragover', handleDragOver);
+            uploadArea.addEventListener('dragleave', handleDragLeave);
+            uploadArea.addEventListener('drop', handleDrop);
+            fileInput.addEventListener('change', handleFileSelect);
+        }
+
+        // 拖拽处理
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileUpload(files[0]);
+            }
+        }
+
+        function handleFileSelect(e) {
+            if (e.target.files.length > 0) {
+                handleFileUpload(e.target.files[0]);
+            }
+        }
+
+        // 加载保存的数据
+        function loadSavedData() {
+            const savedOrgCode = localStorage.getItem('currentOrgCode');
+            const savedToken = localStorage.getItem('currentToken');
+            const savedUser = localStorage.getItem('currentUser');
+
+            if (savedOrgCode) {
+                document.getElementById('org-code').value = savedOrgCode;
+                setOrgCode();
+            }
+
+            if (savedToken && savedUser) {
+                // 验证token是否仍然有效
+                validateToken(savedToken).then(isValid => {
+                    if (isValid) {
+                        currentToken = savedToken;
+                        currentUser = JSON.parse(savedUser);
+                        updateUI();
+                        
+                        // 如果用户已登录，直接显示工作界面
+                        showWorkInterface();
+                        
+                        // 如果有机构编码，自动查询记录
+                        if (savedOrgCode) {
+                            setTimeout(() => {
+                                queryRecords();
+                            }, 500);
+                        }
+                    } else {
+                        // Token无效，清除本地存储
+                        clearLocalStorage();
+                    }
+                }).catch(() => {
+                    // 验证失败，清除本地存储
+                    clearLocalStorage();
+                });
+            }
+        }
+
+        // 验证token是否有效
+        async function validateToken(token) {
+            try {
+                const response = await fetch(`${API_BASE}/auth/me`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                return response.ok;
+            } catch (error) {
+                return false;
+            }
+        }
+
+        // 清除本地存储
+        function clearLocalStorage() {
+            localStorage.removeItem('currentToken');
+            localStorage.removeItem('currentUser');
+            currentToken = null;
+            currentUser = null;
+            updateUI();
+        }
+
+        // 注销登录
+        function logout() {
+            currentToken = null;
+            currentUser = null;
+            localStorage.removeItem('currentToken');
+            localStorage.removeItem('currentUser');
+            updateUI();
+            showSetupInterface();
+            
+            // 清空查询结果
+            const resultsDiv = document.getElementById('results');
+            if (resultsDiv) {
+                resultsDiv.innerHTML = '';
+            }
+        }
+
+        // 清除所有数据
+        function clearAllData() {
+            localStorage.clear();
+            currentToken = null;
+            currentUser = null;
+            currentOrgCode = null;
+            
+            // 重置表单
+            document.getElementById('org-code').value = '';
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            
+            // 显示设置界面
+            showSetupInterface();
+            
+            // 更新UI
+            updateUI();
+            
+            // 清空查询结果
+            const resultsDiv = document.getElementById('results');
+            if (resultsDiv) {
+                resultsDiv.innerHTML = '';
+            }
+        }
+
+        // 设置机构编码
+        async function setOrgCode() {
+            const orgCode = document.getElementById('org-code').value.trim();
+            const errorDiv = document.getElementById('org-error');
+
+            if (!orgCode) {
+                showError(errorDiv, '请输入机构编码');
+                return;
+            }
+
+            try {
+                // 验证机构是否存在
+                console.log('正在验证机构:', orgCode);
+                const response = await fetch(`${API_BASE}/org/check?code=${orgCode}`, {
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                
+                console.log('响应状态:', response.status);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('响应数据:', data);
+                    
+                    if (data.exists) {
+                        currentOrgCode = orgCode;
+                        localStorage.setItem('currentOrgCode', orgCode);
+                        updateUI();
+                        hideError(errorDiv);
+                        
+                        // 如果用户已登录，自动查询该机构的记录
+                        if (currentToken && currentUser) {
+                            setTimeout(() => {
+                                queryRecords();
+                            }, 300);
+                        }
+                    } else {
+                        showError(errorDiv, '机构不存在，请检查机构编码');
+                        // 不更新currentOrgCode，保持原状态
+                    }
+                } else {
+                    showError(errorDiv, `服务器错误: ${response.status}`);
+                }
+            } catch (error) {
+                console.error('验证机构错误:', error);
+                showError(errorDiv, '网络连接失败，请检查后端服务是否启动 (错误: ' + error.message + ')');
+            }
+        }
+
+        // 值班登录
+        async function dutyLogin() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('login-error');
+            const successDiv = document.getElementById('login-success');
+
+            if (!username || !password) {
+                showError(errorDiv, '用户名和密码不能为空');
+                return;
+            }
+
+            if (!currentOrgCode) {
+                showError(errorDiv, '请先设置机构编码');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/duty-login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password,
+                        orgCode: currentOrgCode
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    currentToken = data.token;
+                    currentUser = {
+                        username: username,
+                        displayName: data.displayName,
+                        orgCode: data.orgCode
+                    };
+
+                    localStorage.setItem('currentToken', currentToken);
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+
+                    updateUI();
+                    showSuccess(successDiv, '登录成功！正在跳转到工作界面...');
+                    hideError(errorDiv);
+                    
+                    // 登录成功后跳转到工作界面
+                    setTimeout(() => {
+                        showWorkInterface();
+                        queryRecords();
+                    }, 1000);
+                } else {
+                    showError(errorDiv, data.message || '登录失败');
+                }
+            } catch (error) {
+                showError(errorDiv, '网络错误: ' + error.message);
+            }
+        }
+
+        // 文件上传
+        async function handleFileUpload(file) {
+            if (!currentToken) {
+                showError(document.getElementById('upload-error'), '请先登录');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch(`${API_BASE}/images/upload`, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    lastDetectionId = data.detectionId;
+                    lastRecordId = data.recordId;
+                    
+                    // 保存检测结果到全局变量
+                    window.lastDetectionResult = data.result;
+                    
+                    const status = data.hasContraband ? 'FAIL' : 'PASS';
+                    const statusClass = data.hasContraband ? 'status-fail' : 'status-pass';
+                    
+                    // 检查是否是降级处理结果
+                    let statusMessage = `上传成功！检测结果: <span class="${statusClass}">${status}</span>`;
+                    if (data.result && data.result.fallback) {
+                        statusMessage += '<br><small style="color: #FFA500;">⚠️ 推理服务不可用，使用默认检测结果</small>';
+                    }
+                    
+                    // 显示检测到的物品
+                    if (data.result && data.result.findings && data.result.findings.length > 0) {
+                        statusMessage += '<br><div style="margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.1); border-radius: 5px;">';
+                        statusMessage += '<strong>🔍 检测到的物品:</strong><br>';
+                        data.result.findings.forEach(finding => {
+                            statusMessage += `• ${finding.class_name || CLASS_NAMES[finding.label] || '未知物品'} (置信度: ${(finding.score * 100).toFixed(1)}%)<br>`;
+                        });
+                        statusMessage += '</div>';
+                    }
+                    
+                    showSuccess(document.getElementById('upload-success'), statusMessage);
+                    hideError(document.getElementById('upload-error'));
+                    
+                    // 自动查询最新记录
+                    queryRecords();
+                } else {
+                    showError(document.getElementById('upload-error'), data.message || '上传失败');
+                }
+            } catch (error) {
+                showError(document.getElementById('upload-error'), '网络错误: ' + error.message);
+            }
+        }
+
+        // 处置操作
+        async function disposal(type) {
+            if (!currentToken || !lastDetectionId) {
+                alert('请先上传图片进行检测');
+                return;
+            }
+
+            const disposalTypes = {
+                'TRANSFER_TO_POLICE': '转移公安',
+                'TEMPORARY_STORAGE': '暂存',
+                'EXPRESS_DELIVERY': '快递',
+                'SELF_ABANDON': '自弃',
+                'RELATIVE_BRING_BACK': '亲友带回',
+                'RELEASE': '放行',
+                'CONFIRM_REGISTRATION': '确认登记',
+                'AWAITING_REVIEW': '等级待审核'
+            };
+
+            try {
+                // 获取检测结果中的物品信息
+                let detectedItems = '';
+                if (window.lastDetectionResult && window.lastDetectionResult.findings) {
+                    const items = window.lastDetectionResult.findings.map(finding => {
+                        const className = finding.class_name || CLASS_NAMES[finding.label] || '未知物品';
+                        return `${className} (${(finding.score * 100).toFixed(1)}%)`;
+                    }).join(', ');
+                    detectedItems = `检测物品: ${items}`;
+                }
+
+                const note = `处置方式: ${disposalTypes[type]}${detectedItems ? ' | ' + detectedItems : ''}`;
+
+                const response = await fetch(`${API_BASE}/disposal`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify({
+                        detectionId: lastDetectionId,
+                        type: type,
+                        note: note
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    let message = `处置完成: ${disposalTypes[type]} (记录ID: ${data.id})`;
+                    if (detectedItems) {
+                        message += `\n\n检测到的物品: ${detectedItems}`;
+                    }
+                    alert(message);
+                    queryRecords(); // 刷新记录
+                } else {
+                    const data = await response.json();
+                    alert('处置失败: ' + (data.message || '未知错误'));
+                }
+            } catch (error) {
+                alert('网络错误: ' + error.message);
+            }
+        }
+
+        // 查询记录
+        async function queryRecords() {
+            if (!currentOrgCode) {
+                // 如果没有机构编码，清空查询结果
+                const resultsDiv = document.getElementById('results');
+                if (resultsDiv) {
+                    resultsDiv.innerHTML = '';
+                }
+                hideError(document.getElementById('query-error'));
+                return;
+            }
+
+            const year = document.getElementById('year-select').value;
+            const month = document.getElementById('month-select').value;
+            const day = document.getElementById('day-select').value;
+            const endYear = document.getElementById('end-year-select').value;
+            const endMonth = document.getElementById('end-month-select').value;
+            const endDay = document.getElementById('end-day-select').value;
+
+            // 查询当前机构的记录
+            let url = `${API_BASE}/stats/records?orgCode=${currentOrgCode}`;
+
+            // 构建时间范围
+            if (year && month && day) {
+                const startDate = `${year}-${month}-${day}T00:00:00Z`;
+                url += `&start=${startDate}`;
+            }
+
+            if (endYear && endMonth && endDay) {
+                const endDate = `${endYear}-${endMonth}-${endDay}T23:59:59Z`;
+                url += `&end=${endDate}`;
+            }
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (response.ok) {
+                    displayResults(data, currentOrgCode);
+                    hideError(document.getElementById('query-error'));
+                } else {
+                    showError(document.getElementById('query-error'), data.message || '查询失败');
+                }
+            } catch (error) {
+                showError(document.getElementById('query-error'), '网络错误: ' + error.message);
+            }
+        }
+
+        // 显示查询结果
+        function displayResults(records, orgCode) {
+            const resultsDiv = document.getElementById('results');
+            
+            if (!records || records.length === 0) {
+                resultsDiv.innerHTML = `<p>当前机构 ${orgCode} 暂无记录</p>`;
+                return;
+            }
+
+            resultsDiv.innerHTML = records.map(record => {
+                let itemsInfo = '';
+                if (record.findings && record.findings.length > 0) {
+                    const items = record.findings.map(finding => {
+                        const className = finding.label || '未知物品';
+                        return `${className} (${(finding.score * 100).toFixed(1)}%)`;
+                    }).join(', ');
+                    itemsInfo = `<div><strong>检测物品:</strong> ${items}</div>`;
+                }
+                
+                return `
+                    <div class="result-item">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div><strong>记录ID:</strong> ${record.id}</div>
+                                <div><strong>状态:</strong> 
+                                    <span class="${record.status === 'PASS' ? 'status-pass' : 'status-fail'}">${record.status}</span>
+                                </div>
+                                <div><strong>检测时间:</strong> ${new Date(record.detectedAt).toLocaleString()}</div>
+                                <div><strong>操作员:</strong> ${record.operator?.displayName || '未知'}</div>
+                                ${itemsInfo}
+                            </div>
+                            <button class="delete-btn" onclick="deleteRecord(${record.id})" title="删除记录">🗑️ 删除</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 删除记录
+        async function deleteRecord(recordId) {
+            if (!currentToken) {
+                alert('请先登录');
+                return;
+            }
+
+            try {
+                console.log('正在删除记录:', recordId);
+                console.log('使用Token:', currentToken);
+                
+                const response = await fetch(`${API_BASE}/stats/records/${recordId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${currentToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                console.log('删除响应状态:', response.status);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('删除成功:', data);
+                    alert('记录删除成功！');
+                    // 重新查询记录以刷新列表
+                    queryRecords();
+                } else {
+                    const errorData = await response.json();
+                    console.error('删除失败:', errorData);
+                    alert('删除失败: ' + (errorData.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('删除记录错误:', error);
+                alert('网络错误: ' + error.message);
+            }
+        }
+
+        // 添加机构
+        async function addOrganization() {
+            const code = document.getElementById('new-org-code').value.trim();
+            const name = document.getElementById('new-org-name').value.trim();
+            const errorDiv = document.getElementById('org-modal-error');
+            const successDiv = document.getElementById('org-modal-success');
+
+            if (!code || !name) {
+                showError(errorDiv, '机构编码和名称不能为空');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/org/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        code: code,
+                        name: name
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showSuccess(successDiv, '机构添加成功');
+                    hideError(errorDiv);
+                    document.getElementById('new-org-code').value = '';
+                    document.getElementById('new-org-name').value = '';
+                } else {
+                    showError(errorDiv, data.message || '添加失败');
+                }
+            } catch (error) {
+                showError(errorDiv, '网络错误: ' + error.message);
+            }
+        }
+
+        // 显示机构模态框
+        function showOrgModal() {
+            document.getElementById('org-modal').style.display = 'block';
+        }
+
+        // 关闭机构模态框
+        function closeOrgModal() {
+            document.getElementById('org-modal').style.display = 'none';
+            hideError(document.getElementById('org-modal-error'));
+            hideError(document.getElementById('org-modal-success'));
+        }
+
+        // 显示注册模态框
+        function showRegisterModal() {
+            document.getElementById('register-modal').style.display = 'block';
+        }
+
+        // 关闭注册模态框
+        function closeRegisterModal() {
+            document.getElementById('register-modal').style.display = 'none';
+            hideError(document.getElementById('register-error'));
+            hideError(document.getElementById('register-success'));
+        }
+
+        // 用户注册
+        async function register() {
+            const username = document.getElementById('reg-username').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const errorDiv = document.getElementById('register-error');
+            const successDiv = document.getElementById('register-success');
+
+            if (!username || !password) {
+                showError(errorDiv, '用户名和密码不能为空');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    currentToken = data.token;
+                    currentUser = {
+                        username: username,
+                        displayName: data.displayName
+                    };
+
+                    localStorage.setItem('currentToken', currentToken);
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+
+                    updateUI();
+                    showSuccess(successDiv, '注册成功！');
+                    hideError(errorDiv);
+                    
+                    // 清空表单
+                    document.getElementById('reg-username').value = '';
+                    document.getElementById('reg-password').value = '';
+                    
+                    // 关闭模态框
+                    setTimeout(() => {
+                        closeRegisterModal();
+                    }, 2000);
+                } else {
+                    showError(errorDiv, data.message || '注册失败');
+                }
+            } catch (error) {
+                showError(errorDiv, '网络错误: ' + error.message);
+            }
+        }
+
+        // 显示工作界面
+        function showWorkInterface() {
+            document.getElementById('setup-interface').style.display = 'none';
+            document.getElementById('work-interface').classList.add('active');
+        }
+
+        // 显示设置界面
+        function showSetupInterface() {
+            document.getElementById('work-interface').classList.remove('active');
+            document.getElementById('setup-interface').style.display = 'block';
+        }
+
+        // 更新UI状态
+        function updateUI() {
+            // 更新顶部信息
+            document.getElementById('current-org').textContent = 
+                `机构: ${currentOrgCode || '未选择'}`;
+            document.getElementById('current-user').textContent = 
+                `用户: ${currentUser ? currentUser.displayName : '未登录'}`;
+
+            // 启用/禁用查询按钮
+            document.getElementById('query-btn').disabled = !currentOrgCode;
+
+            // 显示/隐藏注销和切换机构按钮
+            const isLoggedIn = currentToken && currentUser;
+            document.getElementById('logout-btn').style.display = isLoggedIn ? 'block' : 'none';
+            document.getElementById('switch-org-btn').style.display = isLoggedIn ? 'block' : 'none';
+        }
+
+        // 工具函数
+        function showError(element, message) {
+            element.textContent = message;
+            element.classList.remove('hidden');
+        }
+
+        function hideError(element) {
+            element.classList.add('hidden');
+        }
+
+        function showSuccess(element, message) {
+            element.innerHTML = message;
+            element.classList.remove('hidden');
+            setTimeout(() => hideError(element), 3000);
+        }
+
+        // 注销功能
+        async function logout() {
+            if (confirm('确定要注销登录吗？')) {
+                try {
+                    if (currentToken) {
+                        await fetch(`${API_BASE}/auth/logout`, {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${currentToken}`
+                            }
+                        });
+                    }
+                } catch (error) {
+                    console.log('注销请求失败:', error);
+                } finally {
+                    // 清除本地状态
+                    currentToken = null;
+                    currentUser = null;
+                    localStorage.removeItem('currentToken');
+                    localStorage.removeItem('currentUser');
+                    
+                    // 更新UI
+                    updateUI();
+                    
+                    // 显示设置界面
+                    showSetupInterface();
+                    
+                    // 清空表单
+                    document.getElementById('username').value = '';
+                    document.getElementById('password').value = '';
+                    
+                    alert('已成功注销');
+                }
+            }
+        }
+
+        // 显示机构切换模态框
+        function switchOrganization() {
+            document.getElementById('switch-org-modal').style.display = 'block';
+        }
+
+        // 关闭机构切换模态框
+        function closeSwitchOrgModal() {
+            document.getElementById('switch-org-modal').style.display = 'none';
+            hideError(document.getElementById('switch-org-error'));
+            hideError(document.getElementById('switch-org-success'));
+            document.getElementById('switch-org-code').value = '';
+        }
+
+        // 确认切换机构
+        async function confirmSwitchOrg() {
+            const newOrgCode = document.getElementById('switch-org-code').value.trim();
+            const errorDiv = document.getElementById('switch-org-error');
+            const successDiv = document.getElementById('switch-org-success');
+
+            if (!newOrgCode) {
+                showError(errorDiv, '请输入新的机构编码');
+                return;
+            }
+
+            if (newOrgCode === currentOrgCode) {
+                showError(errorDiv, '新机构编码与当前机构相同');
+                return;
+            }
+
+            try {
+                // 更新机构编码
+                currentOrgCode = newOrgCode;
+                localStorage.setItem('currentOrgCode', newOrgCode);
+                
+                // 更新用户信息中的机构编码
+                if (currentUser) {
+                    currentUser.orgCode = newOrgCode;
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                }
+                
+                // 更新UI
+                updateUI();
+                
+                showSuccess(successDiv, '机构切换成功！正在查询新机构数据...');
+                hideError(errorDiv);
+                
+                // 关闭模态框
+                setTimeout(() => {
+                    closeSwitchOrgModal();
+                }, 1000);
+                
+                // 自动查询新机构的检测数据
+                await queryRecords();
+                
+            } catch (error) {
+                showError(errorDiv, '切换失败: ' + error.message);
+            }
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const orgModal = document.getElementById('org-modal');
+            const registerModal = document.getElementById('register-modal');
+            const switchOrgModal = document.getElementById('switch-org-modal');
+            if (event.target === orgModal) {
+                closeOrgModal();
+            }
+            if (event.target === registerModal) {
+                closeRegisterModal();
+            }
+            if (event.target === switchOrgModal) {
+                closeSwitchOrgModal();
+            }
+        }
+
+        // 初始化应用
+        init();
+    </script>
+</body>
+</html>

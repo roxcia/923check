@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOLO模型类别映射工具</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .mapping-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        .mapping-table th,
+        .mapping-table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        .mapping-table th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        .class-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .save-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        .save-btn:hover {
+            background: #0056b3;
+        }
+        .preview {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+            font-family: monospace;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <h1>🏷️ YOLO模型类别映射工具</h1>
+    
+    <div class="container">
+        <h2>📋 建立数字ID与类别名称的对应关系</h2>
+        <p>根据你的描述，模型有1-7个类别，但数据集只有一个类别"非金属打火机"。请填写其他类别的名称：</p>
+        
+        <table class="mapping-table">
+            <thead>
+                <tr>
+                    <th>数字ID</th>
+                    <th>类别名称</th>
+                    <th>说明</th>
+                </tr>
+            </thead>
+            <tbody id="mappingTable">
+                <tr>
+                    <td>0</td>
+                    <td><input type="text" class="class-input" value="背景" readonly></td>
+                    <td>背景类别（通常为0）</td>
+                </tr>
+                <tr>
+                    <td>1</td>
+                    <td><input type="text" class="class-input" value="非金属打火机" readonly></td>
+                    <td>从数据集确认的类别</td>
+                </tr>
+                <tr>
+                    <td>2</td>
+                    <td><input type="text" class="class-input" placeholder="请输入类别名称"></td>
+                    <td>待确认</td>
+                </tr>
+                <tr>
+                    <td>3</td>
+                    <td><input type="text" class="class-input" placeholder="请输入类别名称"></td>
+                    <td>待确认</td>
+                </tr>
+                <tr>
+                    <td>4</td>
+                    <td><input type="text" class="class-input" placeholder="请输入类别名称"></td>
+                    <td>待确认</td>
+                </tr>
+                <tr>
+                    <td>5</td>
+                    <td><input type="text" class="class-input" placeholder="请输入类别名称"></td>
+                    <td>待确认</td>
+                </tr>
+                <tr>
+                    <td>6</td>
+                    <td><input type="text" class="class-input" placeholder="请输入类别名称"></td>
+                    <td>待确认</td>
+                </tr>
+                <tr>
+                    <td>7</td>
+                    <td><input type="text" class="class-input" placeholder="请输入类别名称"></td>
+                    <td>待确认</td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <button class="save-btn" onclick="generateMapping()">生成映射文件</button>
+        <button class="save-btn" onclick="previewMapping()">预览映射</button>
+        
+        <div id="preview" class="preview" style="display: none;"></div>
+        <div id="status"></div>
+    </div>
+    
+    <div class="container">
+        <h2>💡 常见安检类别建议</h2>
+        <p>根据安检场景，常见的违禁品类别可能包括：</p>
+        <ul>
+            <li><strong>刀具类</strong>：刀、剪刀、美工刀等</li>
+            <li><strong>武器类</strong>：枪、子弹、爆炸物等</li>
+            <li><strong>液体类</strong>：液体炸弹、危险化学品等</li>
+            <li><strong>电子设备</strong>：手机、电脑、充电宝等</li>
+            <li><strong>金属物品</strong>：钥匙、硬币、金属工具等</li>
+            <li><strong>其他违禁品</strong>：毒品、管制药品等</li>
+        </ul>
+    </div>
+
+    <script>
+        function generateMapping() {
+            const inputs = document.querySelectorAll('.class-input');
+            const mapping = {};
+            
+            inputs.forEach((input, index) => {
+                const value = input.value.trim();
+                if (value) {
+                    mapping[index] = value;
+                }
+            });
+            
+            // 生成Python字典格式
+            const pythonCode = `# YOLO模型类别映射
+CLASS_NAMES = {
+${Object.entries(mapping).map(([id, name]) => `    ${id}: "${name}"`).join(',\n')}
+}
+
+# 使用示例
+def get_class_name(class_id):
+    return CLASS_NAMES.get(class_id, f"未知类别_{class_id}")
+
+# 打印所有类别
+for class_id, class_name in CLASS_NAMES.items():
+    print(f"{class_id}: {class_name}")
+`;
+            
+            document.getElementById('preview').innerHTML = `<pre>${pythonCode}</pre>`;
+            document.getElementById('preview').style.display = 'block';
+            
+            // 显示状态
+            showStatus('映射生成成功！请复制代码保存到文件中。', 'success');
+        }
+        
+        function previewMapping() {
+            const inputs = document.querySelectorAll('.class-input');
+            const mapping = {};
+            
+            inputs.forEach((input, index) => {
+                const value = input.value.trim();
+                if (value) {
+                    mapping[index] = value;
+                }
+            });
+            
+            let preview = '<h3>📋 类别映射预览</h3><ul>';
+            Object.entries(mapping).forEach(([id, name]) => {
+                preview += `<li><strong>${id}</strong>: ${name}</li>`;
+            });
+            preview += '</ul>';
+            
+            document.getElementById('preview').innerHTML = preview;
+            document.getElementById('preview').style.display = 'block';
+        }
+        
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+        
+        // 添加输入监听
+        document.querySelectorAll('.class-input').forEach(input => {
+            input.addEventListener('input', function() {
+                if (this.value.trim()) {
+                    this.style.backgroundColor = '#e8f5e8';
+                } else {
+                    this.style.backgroundColor = '#fff3cd';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
+

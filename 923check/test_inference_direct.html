@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>推理服务测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin: 20px 0;
+        }
+        .upload-area {
+            border: 2px dashed #007bff;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            margin: 20px 0;
+            background: #f8f9fa;
+        }
+        .result {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 10px 0;
+            white-space: pre-wrap;
+        }
+        .success { color: #28a745; }
+        .error { color: #dc3545; }
+        .warning { color: #ffc107; }
+    </style>
+</head>
+<body>
+    <h1>🔍 推理服务直接测试</h1>
+    
+    <div class="container">
+        <h2>📸 上传图片测试推理服务</h2>
+        <div class="upload-area" id="uploadArea">
+            <p>拖拽图片到这里，或点击选择文件</p>
+            <input type="file" id="imageInput" accept="image/*" style="display: none;">
+            <button onclick="document.getElementById('imageInput').click()">选择图片</button>
+        </div>
+        
+        <div id="imagePreview"></div>
+        <div id="testResults"></div>
+    </div>
+    
+    <div class="container">
+        <h2>🔍 健康检查</h2>
+        <button onclick="testHealth()">检查推理服务健康状态</button>
+        <div id="healthResult"></div>
+    </div>
+    
+    <div class="container">
+        <h2>📊 模型信息</h2>
+        <button onclick="testModelInfo()">获取模型信息</button>
+        <div id="modelInfoResult"></div>
+    </div>
+
+    <script>
+        const INFERENCE_BASE = 'http://localhost:5000';
+        
+        // 文件选择处理
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        // 拖拽处理
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('请选择图片文件');
+                return;
+            }
+            
+            showImagePreview(file);
+            testInference(file);
+        }
+        
+        function showImagePreview(file) {
+            const preview = document.getElementById('imagePreview');
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                preview.innerHTML = `<img src="${e.target.result}" style="max-width: 100%; max-height: 300px; border: 1px solid #ddd; border-radius: 4px;" alt="预览图片">`;
+            };
+            
+            reader.readAsDataURL(file);
+        }
+        
+        async function testInference(file) {
+            const resultsDiv = document.getElementById('testResults');
+            resultsDiv.innerHTML = '<div class="result">正在测试推理服务...</div>';
+            
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+                
+                const response = await fetch(`${INFERENCE_BASE}/infer`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    let resultHtml = '<div class="result success">✅ 推理服务响应成功</div>';
+                    resultHtml += `<div class="result">响应数据: ${JSON.stringify(data, null, 2)}</div>`;
+                    
+                    if (data.fallback) {
+                        resultHtml += '<div class="result warning">⚠️ 这是降级处理结果</div>';
+                    } else {
+                        resultHtml += '<div class="result success">✅ 这是正常推理结果</div>';
+                    }
+                    
+                    resultsDiv.innerHTML = resultHtml;
+                } else {
+                    resultsDiv.innerHTML = `<div class="result error">❌ 推理服务响应失败: ${response.status}</div>`;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="result error">❌ 网络错误: ${error.message}</div>`;
+            }
+        }
+        
+        async function testHealth() {
+            const resultDiv = document.getElementById('healthResult');
+            resultDiv.innerHTML = '<div class="result">正在检查健康状态...</div>';
+            
+            try {
+                const response = await fetch(`${INFERENCE_BASE}/health`);
+                const data = await response.json();
+                
+                let resultHtml = '<div class="result success">✅ 健康检查成功</div>';
+                resultHtml += `<div class="result">健康状态: ${JSON.stringify(data, null, 2)}</div>`;
+                
+                resultDiv.innerHTML = resultHtml;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">❌ 健康检查失败: ${error.message}</div>`;
+            }
+        }
+        
+        async function testModelInfo() {
+            const resultDiv = document.getElementById('modelInfoResult');
+            resultDiv.innerHTML = '<div class="result">正在获取模型信息...</div>';
+            
+            try {
+                const response = await fetch(`${INFERENCE_BASE}/model_info`);
+                const data = await response.json();
+                
+                let resultHtml = '<div class="result success">✅ 模型信息获取成功</div>';
+                resultHtml += `<div class="result">模型信息: ${JSON.stringify(data, null, 2)}</div>`;
+                
+                resultDiv.innerHTML = resultHtml;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="result error">❌ 模型信息获取失败: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
+

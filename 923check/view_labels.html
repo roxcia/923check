@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOLO模型标签查看器</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .upload-area {
+            border: 2px dashed #007bff;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            margin: 20px 0;
+            background: #f8f9fa;
+        }
+        .upload-area.dragover {
+            border-color: #0056b3;
+            background: #e3f2fd;
+        }
+        .result-section {
+            margin-top: 20px;
+        }
+        .detection-item {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .detection-item.contraband {
+            background: #fff3cd;
+            border-color: #ffc107;
+        }
+        .detection-item.safe {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+        .label-info {
+            font-weight: bold;
+            color: #007bff;
+        }
+        .confidence {
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+        .bbox {
+            color: #495057;
+            font-family: monospace;
+        }
+        .disposal {
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 4px;
+            color: white;
+        }
+        .disposal.CONFISCATE {
+            background: #dc3545;
+        }
+        .disposal.RELEASE {
+            background: #28a745;
+        }
+        .disposal.INSPECT {
+            background: #ffc107;
+            color: #212529;
+        }
+        .image-preview {
+            max-width: 100%;
+            max-height: 400px;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .summary {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 YOLO模型标签查看器</h1>
+    
+    <div class="container">
+        <h2>📸 上传图片查看标签</h2>
+        <div class="upload-area" id="uploadArea">
+            <p>拖拽图片到这里，或点击选择文件</p>
+            <input type="file" id="imageInput" accept="image/*" style="display: none;">
+            <button onclick="document.getElementById('imageInput').click()">选择图片</button>
+        </div>
+        
+        <div id="imagePreview"></div>
+        
+        <div class="result-section" id="resultSection" style="display: none;">
+            <h3>🏷️ 检测到的标签</h3>
+            <div id="detectionResults"></div>
+            
+            <div class="summary" id="summary"></div>
+        </div>
+        
+        <div id="errorMessage" class="error" style="display: none;"></div>
+    </div>
+
+    <div class="container">
+        <h2>📚 标签说明</h2>
+        <div id="labelInfo">
+            <p>上传图片后，这里将显示检测到的所有标签信息，包括：</p>
+            <ul>
+                <li><strong>标签名称</strong>：检测到的对象类别</li>
+                <li><strong>置信度</strong>：模型对检测结果的信心程度</li>
+                <li><strong>边界框</strong>：对象在图片中的位置坐标</li>
+                <li><strong>处置建议</strong>：根据检测结果给出的处置建议</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const INFERENCE_BASE = 'http://localhost:9000';
+        
+        let selectedFile = null;
+        
+        // 文件选择处理
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        // 拖拽处理
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showError('请选择图片文件');
+                return;
+            }
+            
+            selectedFile = file;
+            showImagePreview(file);
+            detectLabels(file);
+        }
+        
+        function showImagePreview(file) {
+            const preview = document.getElementById('imagePreview');
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                preview.innerHTML = `<img src="${e.target.result}" class="image-preview" alt="预览图片">`;
+            };
+            
+            reader.readAsDataURL(file);
+        }
+        
+        async function detectLabels(file) {
+            const resultSection = document.getElementById('resultSection');
+            const detectionResults = document.getElementById('detectionResults');
+            const summary = document.getElementById('summary');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            // 隐藏之前的结果
+            resultSection.style.display = 'none';
+            errorMessage.style.display = 'none';
+            
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+                
+                const response = await fetch(`${INFERENCE_BASE}/infer`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    displayResults(data);
+                    resultSection.style.display = 'block';
+                } else {
+                    const errorText = await response.text();
+                    showError(`推理服务错误: ${response.status} - ${errorText}`);
+                }
+            } catch (error) {
+                showError(`网络错误: ${error.message}`);
+            }
+        }
+        
+        function displayResults(data) {
+            const detectionResults = document.getElementById('detectionResults');
+            const summary = document.getElementById('summary');
+            
+            // 清空之前的结果
+            detectionResults.innerHTML = '';
+            
+            // 显示检测结果
+            if (data.findings && data.findings.length > 0) {
+                data.findings.forEach((finding, index) => {
+                    const detectionItem = document.createElement('div');
+                    detectionItem.className = `detection-item ${data.has_contraband ? 'contraband' : 'safe'}`;
+                    
+                    detectionItem.innerHTML = `
+                        <div class="label-info">标签 ${index + 1}: ${finding.label}</div>
+                        <div class="confidence">置信度: ${(finding.score * 100).toFixed(2)}%</div>
+                        <div class="bbox">边界框: [${finding.bbox.join(', ')}]</div>
+                        <div class="disposal ${finding.disposal}">处置建议: ${getDisposalText(finding.disposal)}</div>
+                    `;
+                    
+                    detectionResults.appendChild(detectionItem);
+                });
+            } else {
+                detectionResults.innerHTML = '<div class="detection-item safe">未检测到任何对象</div>';
+            }
+            
+            // 显示总结信息
+            summary.innerHTML = `
+                <h4>📊 检测总结</h4>
+                <p><strong>检测状态:</strong> ${data.has_contraband ? '🚨 发现违禁品' : '✅ 安全'}</p>
+                <p><strong>检测数量:</strong> ${data.total_detections || 0} 个对象</p>
+                <p><strong>置信度阈值:</strong> ${data.confidence_threshold || 0.5}</p>
+                <p><strong>图片尺寸:</strong> ${data.dimensions ? data.dimensions.join(' x ') : '未知'}</p>
+                <p><strong>处理时间:</strong> ${new Date().toLocaleString()}</p>
+            `;
+        }
+        
+        function getDisposalText(disposal) {
+            const disposalTexts = {
+                'CONFISCATE': '没收',
+                'RELEASE': '放行',
+                'INSPECT': '进一步检查'
+            };
+            return disposalTexts[disposal] || disposal;
+        }
+        
+        function showError(message) {
+            const errorMessage = document.getElementById('errorMessage');
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>类别发现工具</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .upload-area {
+            border: 2px dashed #007bff;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            margin: 20px 0;
+            background: #f8f9fa;
+        }
+        .detection-result {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .class-id {
+            font-weight: bold;
+            color: #007bff;
+            font-size: 1.2em;
+        }
+        .confidence {
+            color: #6c757d;
+        }
+        .bbox {
+            font-family: monospace;
+            color: #495057;
+        }
+        .discovered-classes {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+        .class-item {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 10px;
+            margin: 5px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .class-input {
+            flex: 1;
+            margin: 0 10px;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .save-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .save-btn:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 类别发现工具</h1>
+    
+    <div class="container">
+        <h2>📸 上传图片发现类别</h2>
+        <p>通过上传不同的图片，观察模型检测到的类别ID，来推断所有7个类别的名称。</p>
+        
+        <div class="upload-area" id="uploadArea">
+            <p>拖拽图片到这里，或点击选择文件</p>
+            <input type="file" id="imageInput" accept="image/*" style="display: none;">
+            <button onclick="document.getElementById('imageInput').click()">选择图片</button>
+        </div>
+        
+        <div id="imagePreview"></div>
+        <div id="detectionResults"></div>
+    </div>
+    
+    <div class="container">
+        <h2>🏷️ 发现的类别</h2>
+        <div class="discovered-classes">
+            <p>根据检测结果，请为每个类别ID填写对应的类别名称：</p>
+            <div id="discoveredClasses"></div>
+            <button class="save-btn" onclick="generateClassMapping()">生成类别映射</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <h2>💡 建议的测试图片类型</h2>
+        <p>为了发现所有类别，建议上传以下类型的图片：</p>
+        <ul>
+            <li><strong>刀具类</strong>：各种刀具、剪刀、美工刀</li>
+            <li><strong>武器类</strong>：仿真枪、子弹、爆炸物</li>
+            <li><strong>液体类</strong>：各种液体容器</li>
+            <li><strong>电子设备</strong>：手机、电脑、充电宝</li>
+            <li><strong>金属物品</strong>：钥匙、硬币、金属工具</li>
+            <li><strong>其他物品</strong>：各种日常用品</li>
+        </ul>
+    </div>
+
+    <script>
+        const INFERENCE_BASE = 'http://localhost:9000';
+        let discoveredClasses = new Set();
+        let classData = {};
+        
+        // 文件选择处理
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        // 拖拽处理
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('请选择图片文件');
+                return;
+            }
+            
+            showImagePreview(file);
+            detectClasses(file);
+        }
+        
+        function showImagePreview(file) {
+            const preview = document.getElementById('imagePreview');
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                preview.innerHTML = `<img src="${e.target.result}" style="max-width: 100%; max-height: 300px; border: 1px solid #ddd; border-radius: 4px;" alt="预览图片">`;
+            };
+            
+            reader.readAsDataURL(file);
+        }
+        
+        async function detectClasses(file) {
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+                
+                const response = await fetch(`${INFERENCE_BASE}/infer`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    displayDetectionResults(data);
+                    updateDiscoveredClasses(data);
+                } else {
+                    alert('检测失败: ' + response.status);
+                }
+            } catch (error) {
+                alert('网络错误: ' + error.message);
+            }
+        }
+        
+        function displayDetectionResults(data) {
+            const resultsDiv = document.getElementById('detectionResults');
+            
+            if (data.findings && data.findings.length > 0) {
+                let html = '<h3>🔍 检测结果</h3>';
+                
+                data.findings.forEach((finding, index) => {
+                    html += `
+                        <div class="detection-result">
+                            <div class="class-id">类别ID: ${finding.label}</div>
+                            <div class="confidence">置信度: ${(finding.score * 100).toFixed(2)}%</div>
+                            <div class="bbox">边界框: [${finding.bbox.join(', ')}]</div>
+                            <div>处置建议: ${finding.disposal}</div>
+                        </div>
+                    `;
+                });
+                
+                resultsDiv.innerHTML = html;
+            } else {
+                resultsDiv.innerHTML = '<div class="detection-result">未检测到任何对象</div>';
+            }
+        }
+        
+        function updateDiscoveredClasses(data) {
+            if (data.findings && data.findings.length > 0) {
+                data.findings.forEach(finding => {
+                    const classId = finding.label;
+                    discoveredClasses.add(classId);
+                    
+                    if (!classData[classId]) {
+                        classData[classId] = {
+                            id: classId,
+                            name: '',
+                            count: 0,
+                            examples: []
+                        };
+                    }
+                    
+                    classData[classId].count++;
+                    classData[classId].examples.push({
+                        confidence: finding.score,
+                        bbox: finding.bbox
+                    });
+                });
+                
+                renderDiscoveredClasses();
+            }
+        }
+        
+        function renderDiscoveredClasses() {
+            const container = document.getElementById('discoveredClasses');
+            const sortedClasses = Array.from(discoveredClasses).sort((a, b) => parseInt(a) - parseInt(b));
+            
+            let html = '';
+            sortedClasses.forEach(classId => {
+                const data = classData[classId];
+                html += `
+                    <div class="class-item">
+                        <span><strong>ID ${classId}</strong> (检测到 ${data.count} 次)</span>
+                        <input type="text" class="class-input" placeholder="请输入类别名称" 
+                               value="${data.name}" onchange="updateClassName('${classId}', this.value)">
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        function updateClassName(classId, name) {
+            if (classData[classId]) {
+                classData[classId].name = name;
+            }
+        }
+        
+        function generateClassMapping() {
+            const mapping = {};
+            
+            // 添加背景类别
+            mapping[0] = '背景';
+            
+            // 添加发现的类别
+            Object.keys(classData).forEach(classId => {
+                const name = classData[classId].name || `未知类别_${classId}`;
+                mapping[classId] = name;
+            });
+            
+            // 生成Python代码
+            const pythonCode = `# YOLO模型类别映射
+CLASS_NAMES = {
+${Object.entries(mapping).map(([id, name]) => `    ${id}: "${name}"`).join(',\n')}
+}
+
+# 使用示例
+def get_class_name(class_id):
+    return CLASS_NAMES.get(class_id, f"未知类别_{class_id}")
+
+# 打印所有类别
+for class_id, class_name in CLASS_NAMES.items():
+    print(f"{class_id}: {class_name}")
+`;
+            
+            // 显示代码
+            const codeDiv = document.createElement('div');
+            codeDiv.innerHTML = `
+                <h3>📋 生成的类别映射代码</h3>
+                <pre style="background: #f8f9fa; padding: 15px; border-radius: 4px; overflow-x: auto;">${pythonCode}</pre>
+                <button class="save-btn" onclick="copyToClipboard('${pythonCode.replace(/'/g, "\\'")}')">复制代码</button>
+            `;
+            
+            document.body.appendChild(codeDiv);
+        }
+        
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('代码已复制到剪贴板！');
+            });
+        }
+    </script>
+</body>
+</html>
+
+
